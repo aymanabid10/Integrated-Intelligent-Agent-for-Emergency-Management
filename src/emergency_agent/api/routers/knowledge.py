@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 
-from emergency_agent.knowledge.facts import Fact
+from emergency_agent.reasoning.terms import parse_fact
 
 from ..dependencies import AgentDep
 from ..schemas import FactRequest, FactResponse
@@ -36,11 +36,11 @@ def get_facts(
     response_model=FactResponse,
 )
 def add_fact(request: FactRequest, agent: AgentDep) -> FactResponse:
-    fact = Fact(
-        predicate=request.predicate,
-        args=tuple(request.args),
+    fact = parse_fact(
+        request.predicate,
+        request.args,
         source=request.source,
         confidence=request.confidence,
     )
-    agent.knowledge_base.add_fact(fact)
+    agent.add_knowledge_fact(fact)
     return FactResponse(fact=str(fact), source=fact.source, confidence=fact.confidence)

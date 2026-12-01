@@ -9,7 +9,7 @@ router = APIRouter(tags=["Meta"])
 
 @router.get("/", summary="API root", description="Returns basic API information.")
 def root() -> dict[str, Any]:
-    return {"message": "Emergency management agent API", "block": 1}
+    return {"message": "Emergency management agent API", "block": 2, "blocks": [1, 2]}
 
 
 @router.get(

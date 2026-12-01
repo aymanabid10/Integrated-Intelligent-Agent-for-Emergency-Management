@@ -6,11 +6,12 @@
 
 The final project is one intelligent agent that progressively combines knowledge representation, logical reasoning, machine learning, deep learning, search, planning, and adaptation to change. The hospital emergency department is only a case study used to make those AI techniques cooperate.
 
-The central question of **Block 1** is:
+The central questions of the blocks implemented here are:
 
-> What does the intelligent agent know about its environment, and how can this environment be represented computationally?
+- **Block 1:** What does the intelligent agent know about its environment, and how can this environment be represented computationally?
+- **Block 2:** What can the intelligent agent logically conclude from the knowledge currently available to it?
 
-The answer implemented here is a typed world model plus a symbolic knowledge base, a dynamic environment manager, and a structured JSON/REST interface that converts external information into internal facts.
+The answer is a typed world model, a symbolic knowledge base, a dynamic environment manager, a logical reasoner, and a structured JSON/REST interface that converts external information into facts and query results.
 
 ## What Block 1 implements
 
@@ -25,20 +26,37 @@ The answer implemented here is a typed world model plus a symbolic knowledge bas
 - Event subscription mechanism for detecting environment changes in later blocks.
 - Tests, linting configuration, and strict type checking.
 
+## What Block 2 implements
+
+- A first-order unification algorithm with occurs checks over variables, constants, and nested terms.
+- Declarative Horn rules for the PDF examples, Block 1 symptom bridges, and ML/DL risk evidence.
+- Forward-chaining deduction that materializes conclusions and records a step-by-step inference trace.
+- Resolution refutation for queries, including proof steps and supporting deductions.
+- Configurable confidence thresholds for `ML_Risk` and `DL_Risk` evidence.
+- Asserted-fact persistence so learning evidence survives environment rebuilds.
+- Agent methods, JSON endpoints, and Swagger documentation for all reasoning operations.
+
 ## Architecture
 
 ```text
 src/emergency_agent/
-├── agent.py                    # Thin agent wrapper around the environment
+├── agent.py                    # Facade over environment, knowledge, and reasoning
 ├── domain/
 │   ├── enums.py                # Shared enumerations
 │   ├── entities.py             # Typed entity models
 │   └── state.py                # Environment snapshot and objectives
 ├── knowledge/
 │   ├── facts.py                # Immutable symbolic Fact model
-│   └── knowledge_base.py       # Fact storage and state-to-facts conversion
+│   └── knowledge_base.py       # Asserted/derived fact storage and state conversion
 ├── environment/
 │   └── manager.py              # Dynamic updates and consistency rules
+├── reasoning/
+│   ├── terms.py                # Variables, substitutions, and term rendering
+│   ├── unification.py          # Unification algorithm
+│   ├── rules.py                # Default emergency-domain rule set
+│   ├── resolution.py           # Resolution refutation and proof trace
+│   ├── models.py               # Serializable inference results
+│   └── engine.py               # Forward chaining and query orchestration
 └── api/
     ├── app.py                  # App factory and router registration
     ├── metadata.py             # OpenAPI metadata and shared responses
@@ -48,6 +66,7 @@ src/emergency_agent/
     │   ├── meta.py
     │   ├── environment.py
     │   ├── knowledge.py
+    │   ├── reasoning.py
     │   ├── patients.py
     │   ├── resources.py
     │   └── assignments.py
@@ -55,6 +74,7 @@ src/emergency_agent/
 
 data/examples/initial_state.json  # Complete sample environment
 tests/test_block1.py              # Block 1 verification tests
+tests/test_block2.py              # Block 2 verification tests
 ```
 
 The API was decomposed into small routers by concern. `app.py` only creates the FastAPI application, stores one `EmergencyAgent` in `app.state`, and mounts the routers. Each router receives the agent through `AgentDep`, so route modules remain stateless and easy to extend.
@@ -148,9 +168,51 @@ Temporal measurements are also represented:
 VitalMeasurement(P1,2026-12-01T12:00:00+00:00,105,110,70,95.0,38.1)
 ```
 
-`Fact` is immutable and hashable, with a predicate name, ordered arguments, a source, and an optional confidence. This makes it a stable base for Block 2 unification, deduction, and resolution.
+`Fact` is immutable and hashable, with a predicate name, ordered arguments, a source, and an optional confidence. This makes it a stable base for unification, deduction, and resolution.
 
-Block 1 deliberately does **not** derive conclusions such as `HighRisk(P1)` or `RequiresICU(P1)`. Those belong to the logical reasoning block.
+The knowledge base distinguishes two categories:
+
+- **Asserted facts** come from users or future ML/DL components and survive environment rebuilds.
+- **Derived facts** come from the environment or from reasoning; they are regenerated whenever the state changes.
+
+Conclusions such as `HighRisk(P1)`, `RequiresUrgentEvaluation(P1)`, and `RequiresICU(P1)` are not stored as raw environment data. Block 2 derives them with `source="reasoning"`.
+
+## Logical reasoning
+
+`ReasoningEngine` combines three formal mechanisms:
+
+1. **Unification** matches rule patterns with facts. Variables are represented by `Variable` objects in Python and by strings beginning with `?` in JSON. The algorithm performs occurs checks, so `?x = f(?x)` is rejected.
+2. **Forward chaining** repeatedly applies rules until no new atom can be concluded. Every application records the rule, matched premises, substitution, conclusion, confidence, and iteration.
+3. **Resolution** proves or refutes a query from clauses derived from facts and unguarded rules. The result contains the ordered resolution steps and the supporting deductions.
+
+The default rule set includes:
+
+```text
+HasSymptom(x,ChestPain) -> ChestPain(x)
+ChestPain(x) AND LowBloodPressure(x) -> HighRisk(x)
+HighRisk(x) -> RequiresUrgentEvaluation(x)
+CriticalRisk(x) -> RequiresICU(x)
+CriticalRisk(x) -> HighRisk(x)
+ML_Risk(x,High,c) [c>=threshold] -> HighRisk(x)
+DL_Risk(x,Critical,c) [c>=threshold] -> CriticalRisk(x)
+```
+
+Severity and predicted-risk labels from Block 1 are also bridged into the reasoning vocabulary. The threshold defaults to `0.5` and can be supplied per request. Confidence is propagated as the minimum confidence among matched evidence, guard values, and rule confidence.
+
+Given the sample patient P1, forward chaining produces this trace excerpt:
+
+```text
+chest_pain_bridge:
+  HasSymptom(P1,ChestPain) -> ChestPain(P1)
+chest_pain_low_blood_pressure:
+  ChestPain(P1) AND LowBloodPressure(P1) -> HighRisk(P1)
+high_risk_urgent_evaluation:
+  HighRisk(P1) -> RequiresUrgentEvaluation(P1)
+```
+
+Injecting `DL_Risk(P1,Critical,0.91)` adds `CriticalRisk(P1)` and then `RequiresICU(P1)`. A query for `RequiresICU(P1)` returns `entailed: true`, the answer substitution, and a resolution trace ending in `EMPTY`.
+
+`EmergencyAgent` keeps reasoning synchronized with the environment: every environment event rebuilds state-derived facts and reruns deduction. The latest deduction is available as `agent.last_deduction`.
 
 ## Agent objectives
 
@@ -185,6 +247,10 @@ Main endpoints:
 | `POST` | `/environment/load` | Replace the environment with a complete JSON state |
 | `GET` | `/knowledge/facts` | List symbolic facts, optionally filtered by predicate |
 | `POST` | `/knowledge/facts` | Add a symbolic fact manually or from a future ML/DL model |
+| `GET` | `/reasoning/rules` | List active rules and their confidence guards |
+| `POST` | `/reasoning/unify` | Unify two patterns and return the substitution |
+| `POST` | `/reasoning/derive` | Run deduction and return new facts plus a trace |
+| `POST` | `/reasoning/query` | Prove a query by resolution and return its trace |
 | `POST` | `/patients` | Add a new patient |
 | `PATCH` | `/patients/{patient_id}` | Apply a partial patient update |
 | `POST` | `/resources/doctors` | Add a doctor |
@@ -267,6 +333,33 @@ curl -X POST http://127.0.0.1:8000/knowledge/facts \
   -d '{"predicate": "ML_Risk", "args": ["P1", "High", 0.87], "source": "machine_learning", "confidence": 0.87}'
 ```
 
+Derive all logical conclusions:
+
+```bash
+curl -X POST http://127.0.0.1:8000/reasoning/derive \
+  -H 'Content-Type: application/json' \
+  -d '{"confidence_threshold": 0.5}'
+```
+
+Prove a query by resolution:
+
+```bash
+curl -X POST http://127.0.0.1:8000/reasoning/query \
+  -H 'Content-Type: application/json' \
+  -d '{"predicate": "RequiresICU", "args": ["P1"], "confidence_threshold": 0.5}'
+```
+
+Demonstrate unification with a variable:
+
+```bash
+curl -X POST http://127.0.0.1:8000/reasoning/unify \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "left": {"predicate": "RequiresSpecialist", "args": ["?x", "Cardiology"]},
+    "right": {"predicate": "RequiresSpecialist", "args": ["P1", "Cardiology"]}
+  }'
+```
+
 ## Verification coverage
 
 `tests/test_block1.py` verifies:
@@ -279,10 +372,19 @@ curl -X POST http://127.0.0.1:8000/knowledge/facts \
 - assignment creation, conflict prevention, status changes, and release;
 - patient updates that update the derived symbolic knowledge.
 
-## How Block 1 supports later blocks
+`tests/test_block2.py` verifies:
 
-- **Block 2:** `Fact` objects are ready for rules, unification, deduction, and resolution. `POST /knowledge/facts` can inject `ML_Risk` or `DL_Risk` evidence.
-- **Block 3:** `vital_history` stores temporal measurements for deep-learning models; predictions can be inserted as facts.
-- **Block 4:** `EmergencyEnvironmentState`, assignments, resources, and objectives define the initial state and constraints for resource-allocation search.
-- **Block 5:** typed assignments and availability changes provide the state transitions needed by a planner.
-- **Block 6:** `EnvironmentManager` updates, event notifications, and the agent wrapper allow the system to reconsider decisions after the environment changes.
+- forward chaining from Block 1 symptoms and vitals to `HighRisk(P1)` and `RequiresUrgentEvaluation(P1)`;
+- unification of `?x` with a concrete patient identifier;
+- variable queries through resolution;
+- `DL_Risk` propagation to `CriticalRisk` and `RequiresICU` with a proof trace;
+- confidence-threshold enforcement;
+- persistence of asserted learning evidence across environment updates;
+- all four Block 2 REST endpoints.
+
+## How Blocks 1 and 2 support later blocks
+
+- **Block 3:** `vital_history` stores temporal measurements for deep-learning models; `POST /knowledge/facts` injects `ML_Risk` and `DL_Risk` evidence into the reasoner.
+- **Block 4:** derived `RequiresICU` and `RequiresUrgentEvaluation` facts, together with `EmergencyEnvironmentState`, define resource requirements for search.
+- **Block 5:** typed assignments, availability changes, and inference traces provide the state transitions and justifications needed by a planner.
+- **Block 6:** environment events automatically rerun deduction, so new evidence or changed vitals immediately produce new requirements for search and planning.
