@@ -1,0 +1,72 @@
+{
+  "patients": {
+    "P1": {
+      "id": "P1",
+      "name": "Patient One",
+      "age": 72,
+      "sex": "M",
+      "symptoms": ["Chest Pain", "Shortness of Breath"],
+      "vitals": {
+        "heart_rate": 125,
+        "systolic_bp": 88,
+        "diastolic_bp": 55,
+        "oxygen_saturation": 88,
+        "temperature_c": 39,
+        "respiratory_rate": 28
+      },
+      "vital_history": [
+        {
+          "timestamp": "2026-12-01T12:00:00Z",
+          "vitals": {"heart_rate": 105, "systolic_bp": 110, "diastolic_bp": 70, "oxygen_saturation": 95, "temperature_c": 38.1, "respiratory_rate": 22}
+        },
+        {
+          "timestamp": "2026-12-01T12:05:00Z",
+          "vitals": {"heart_rate": 118, "systolic_bp": 98, "diastolic_bp": 62, "oxygen_saturation": 91, "temperature_c": 38.6, "respiratory_rate": 25}
+        }
+      ],
+      "arrival_time": "2026-12-01T11:58:00Z",
+      "status": "waiting",
+      "notes": "Simulated emergency case"
+    },
+    "P2": {
+      "id": "P2",
+      "age": 45,
+      "vitals": {
+        "heart_rate": 82,
+        "systolic_bp": 120,
+        "diastolic_bp": 80,
+        "oxygen_saturation": 98,
+        "temperature_c": 38.2,
+        "respiratory_rate": 18
+      },
+      "symptoms": ["Fever"],
+      "arrival_time": "2026-12-01T12:01:00Z",
+      "status": "waiting"
+    }
+  },
+  "doctors": {
+    "D1": {"id": "D1", "name": "Dr. Smith", "specialty": "cardiology", "available": true, "status": "available"},
+    "D2": {"id": "D2", "name": "Dr. Jones", "specialty": "general", "available": true, "status": "available"}
+  },
+  "nurses": {
+    "N1": {"id": "N1", "name": "Nurse Adams", "available": true, "status": "available"}
+  },
+  "beds": {
+    "B1": {"id": "B1", "bed_type": "emergency", "available": true, "status": "available", "location": "ER-1"},
+    "B2": {"id": "B2", "bed_type": "emergency", "available": true, "status": "available", "location": "ER-2"},
+    "ICU1": {"id": "ICU1", "bed_type": "icu", "available": true, "status": "available", "location": "ICU-1"}
+  },
+  "equipment": {
+    "E1": {"id": "E1", "name": "Ventilator", "equipment_type": "ventilator", "available": true, "status": "available"},
+    "E2": {"id": "E2", "name": "Monitor", "equipment_type": "monitor", "available": true, "status": "available"}
+  },
+  "assignments": [],
+  "objectives": {
+    "prioritize_critical_patients": true,
+    "satisfy_resource_requirements": true,
+    "reduce_waiting_time": true,
+    "avoid_resource_conflicts": true,
+    "use_resources_efficiently": true,
+    "custom_objectives": []
+  }
+}
