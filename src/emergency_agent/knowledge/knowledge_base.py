@@ -12,22 +12,67 @@ from .facts import Fact
 
 
 class KnowledgeBase:
+    """Stores asserted facts and facts derived from the environment separately.
+
+    Asserted facts are supplied by users or by later learning components, so they
+    survive environment rebuilds. Derived facts are regenerated from the current
+    state and are safe to discard whenever that state changes.
+    """
+
     def __init__(self) -> None:
-        self._facts: set[Fact] = set()
+        self._asserted_facts: set[Fact] = set()
+        self._derived_facts: set[Fact] = set()
         self._by_predicate: dict[str, set[Fact]] = defaultdict(set)
 
     @property
     def facts(self) -> set[Fact]:
-        return set(self._facts)
+        return self._asserted_facts | self._derived_facts
+
+    @property
+    def asserted_facts(self) -> set[Fact]:
+        return set(self._asserted_facts)
+
+    @property
+    def derived_facts(self) -> set[Fact]:
+        return set(self._derived_facts)
+
+    @property
+    def asserted_fact_count(self) -> int:
+        return len(self._asserted_facts)
 
     def clear(self) -> None:
-        self._facts.clear()
+        """Remove every asserted and derived fact."""
+        self._asserted_facts.clear()
+        self._derived_facts.clear()
         self._by_predicate.clear()
 
+    def clear_derived(self, source: str | None = None) -> int:
+        """Remove derived facts, optionally restricted to a single source."""
+        removable = {
+            fact
+            for fact in self._derived_facts
+            if source is None or fact.source == source
+        }
+        for fact in removable:
+            self._derived_facts.discard(fact)
+            self._unindex(fact)
+        return len(removable)
+
     def add_fact(self, fact: Fact) -> bool:
-        if fact in self._facts:
+        """Assert a fact that must survive environment rebuilds."""
+        if fact in self._asserted_facts:
             return False
-        self._facts.add(fact)
+        if fact in self._derived_facts:
+            self._derived_facts.discard(fact)
+        self._asserted_facts.add(fact)
+        self._by_predicate[fact.predicate].add(fact)
+        return True
+
+    def add_derived_fact(self, fact: Fact) -> bool:
+        """Add a regenerable fact produced from state or logical inference."""
+        if fact in self.facts:
+            return False
+        self._derived_facts.add(fact)
         self._by_predicate[fact.predicate].add(fact)
         return True
 
@@ -35,11 +80,11 @@ class KnowledgeBase:
         return sum(1 for fact in facts if self.add_fact(fact))
 
     def has_fact(self, fact: Fact) -> bool:
-        return fact in self._facts
+        return fact in self.facts
 
     def query(self, predicate: str | None = None) -> list[Fact]:
         if predicate is None:
-            return sorted(self._facts, key=str)
+            return sorted(self.facts, key=str)
         return sorted(self._by_predicate.get(predicate, set()), key=str)
 
     def as_strings(self, predicate: str | None = None) -> list[str]:
@@ -52,7 +97,8 @@ class KnowledgeBase:
         return kb
 
     def rebuild_from_state(self, state: EmergencyEnvironmentState) -> None:
-        self.clear()
+        """Replace state-derived facts while keeping asserted evidence."""
+        self.clear_derived()
         for patient in state.patients.values():
             self._add_patient_facts(patient)
         for doctor in state.doctors.values():
@@ -87,7 +133,17 @@ class KnowledgeBase:
         self._add_objective_facts(state)
 
     def _add(self, predicate: str, *args: Any) -> None:
-        self.add_fact(Fact(predicate=predicate, args=args))
+        self.add_derived_fact(Fact(predicate=predicate, args=args))
+
+    def _unindex(self, fact: Fact) -> None:
+        if fact in self.facts:
+            return
+        facts = self._by_predicate.get(fact.predicate)
+        if facts is None:
+            return
+        facts.discard(fact)
+        if not facts:
+            self._by_predicate.pop(fact.predicate, None)
 
     def _add_objective_facts(self, state: EmergencyEnvironmentState) -> None:
         objectives = state.objectives
