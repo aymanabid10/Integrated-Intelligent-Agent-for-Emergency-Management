@@ -3,11 +3,11 @@ from __future__ import annotations
 from typing import Any
 
 APP_TITLE = "Integrated Intelligent Agent for Emergency Management"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 APP_DESCRIPTION = (
-    "Blocks 1 and 2: environment representation, symbolic knowledge, logical deduction, "
-    "unification, and resolution. Interactive Swagger UI is available at `/docs`, "
-    "OpenAPI JSON at `/openapi.json`, and ReDoc at `/redoc`."
+    "Blocks 1, 2, and 3: environment representation, symbolic knowledge, logical deduction, "
+    "unification, resolution, and machine/deep learning risk prediction. Interactive Swagger UI "
+    "is available at `/docs`, OpenAPI JSON at `/openapi.json`, and ReDoc at `/redoc`."
 )
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -23,4 +23,8 @@ OPENAPI_TAGS: list[dict[str, Any]] = [
     {"name": "Resources", "description": "Add staff, beds, equipment, and update availability."},
     {"name": "Assignments", "description": "Create and remove patient-resource assignments."},
     {"name": "Reasoning", "description": "Run deduction, unification, and resolution queries."},
+    {
+        "name": "Learning",
+        "description": "Train, evaluate, and run Block 3 ML/DL risk prediction models.",
+    },
 ]

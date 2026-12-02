@@ -4,6 +4,14 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from emergency_agent.domain.entities import VitalSigns
+from emergency_agent.learning.models import (
+    DLArchitectureName,
+    MLAlgorithmName,
+    RiskPrediction,
+    StructuredPatientInput,
+)
+
 
 class ResourceAvailabilityRequest(BaseModel):
     model_config = ConfigDict(
@@ -187,3 +195,107 @@ class QueryResponse(BaseModel):
     resolution_trace: list[ResolutionStepResponse]
     supporting_derivations: list[DerivationStepResponse]
     message: str
+
+
+class TrainModelsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    preferred_ml_model: MLAlgorithmName | None = Field(
+        default=None,
+        description="Optional preferred ML algorithm; otherwise selected by CV macro-F1.",
+    )
+    dl_architecture: DLArchitectureName = Field(
+        default="gru",
+        description="Primary deep-learning sequence architecture (`gru` or `lstm`).",
+    )
+    compare_dl_architectures: bool = Field(
+        default=True,
+        description="Train and benchmark both GRU and LSTM when True.",
+    )
+    epochs: int = Field(default=28, ge=5, le=100)
+    random_seed: int = Field(default=42, ge=0)
+    regenerate_datasets: bool = Field(
+        default=False,
+        description="Regenerate simulated CSV/JSON datasets before training.",
+    )
+
+
+class StandalonePredictRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "patient_id": "P1",
+                "structured": {
+                    "age": 68,
+                    "heart_rate": 120,
+                    "systolic_bp": 88,
+                    "diastolic_bp": 55,
+                    "oxygen_saturation": 90,
+                    "temperature_c": 39.0,
+                    "respiratory_rate": 26,
+                    "symptoms": ["Chest Pain"],
+                },
+                "sequence": [
+                    {
+                        "heart_rate": 105,
+                        "systolic_bp": 110,
+                        "diastolic_bp": 70,
+                        "oxygen_saturation": 95,
+                        "temperature_c": 38.0,
+                    },
+                    {
+                        "heart_rate": 118,
+                        "systolic_bp": 98,
+                        "diastolic_bp": 62,
+                        "oxygen_saturation": 91,
+                        "temperature_c": 38.5,
+                    },
+                    {
+                        "heart_rate": 132,
+                        "systolic_bp": 84,
+                        "diastolic_bp": 52,
+                        "oxygen_saturation": 87,
+                        "temperature_c": 39.1,
+                    },
+                ],
+            }
+        },
+    )
+
+    patient_id: str | None = Field(default=None, description="Optional identifier for fact output.")
+    structured: StructuredPatientInput
+    sequence: list[VitalSigns] | None = Field(
+        default=None,
+        description="Optional chronological vital measurements for temporal DL prediction.",
+    )
+    ml_model: MLAlgorithmName | None = None
+    dl_architecture: DLArchitectureName | None = None
+
+
+class StandalonePredictResponse(BaseModel):
+    ml_prediction: RiskPrediction
+    dl_prediction: RiskPrediction | None = None
+    disclaimer: str
+
+
+class PatientPredictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    apply_to_kb: bool = Field(
+        default=True,
+        description="Insert ML_Risk and DL_Risk into the knowledge base and rerun deduction.",
+    )
+    confidence_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    ml_model: MLAlgorithmName | None = None
+    dl_architecture: DLArchitectureName | None = None
+
+
+class LearningModelsSummaryResponse(BaseModel):
+    selected_ml_model: str
+    selected_dl_model: str
+    available_ml_models: list[str]
+    available_dl_models: list[str]
+    selected_features: list[str]
+    auto_predict: bool
+    disclaimer: str
