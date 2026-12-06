@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
@@ -231,9 +231,8 @@ class StandalonePredictRequest(BaseModel):
                     "heart_rate": 120,
                     "systolic_bp": 88,
                     "diastolic_bp": 55,
-                    "oxygen_saturation": 90,
+                    "oxygen_saturation": 90.0,
                     "temperature_c": 39.0,
-                    "respiratory_rate": 26,
                     "symptoms": ["Chest Pain"],
                 },
                 "sequence": [
@@ -241,21 +240,21 @@ class StandalonePredictRequest(BaseModel):
                         "heart_rate": 105,
                         "systolic_bp": 110,
                         "diastolic_bp": 70,
-                        "oxygen_saturation": 95,
+                        "oxygen_saturation": 95.0,
                         "temperature_c": 38.0,
                     },
                     {
                         "heart_rate": 118,
                         "systolic_bp": 98,
                         "diastolic_bp": 62,
-                        "oxygen_saturation": 91,
+                        "oxygen_saturation": 91.0,
                         "temperature_c": 38.5,
                     },
                     {
                         "heart_rate": 132,
                         "systolic_bp": 84,
                         "diastolic_bp": 52,
-                        "oxygen_saturation": 87,
+                        "oxygen_saturation": 87.0,
                         "temperature_c": 39.1,
                     },
                 ],
@@ -299,3 +298,20 @@ class LearningModelsSummaryResponse(BaseModel):
     selected_features: list[str]
     auto_predict: bool
     disclaimer: str
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    strategy: str = Field(
+        default="astar",
+        pattern="^(astar|uniform_cost)$",
+        description="Search strategy: 'astar' (f=g+h) or 'uniform_cost' (g only).",
+    )
+    max_expansions: int = Field(default=5000, ge=1, le=100000)
+    confidence_threshold: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Confidence threshold used when refreshing reasoning before search.",
+    )
