@@ -47,8 +47,14 @@ warn_unused_configs = true
 packages = ["emergency_agent"]
 
 [[tool.mypy.overrides]]
-module = ["joblib", "pandas", "scipy.*", "sklearn.*"]
+module = ["joblib", "numpy", "numpy.*", "pandas", "scipy.*", "sklearn.*", "torch", "torch.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["emergency_agent.learning.sequence"]
+disable_error_code = ["misc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+

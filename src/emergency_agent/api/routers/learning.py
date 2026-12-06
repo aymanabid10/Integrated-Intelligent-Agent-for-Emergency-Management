@@ -1,14 +1,14 @@
-"""REST endpoints for Block 3 ML and DL risk prediction and evaluation."""
+﻿"""REST endpoints for Block 3 ML and DL risk prediction and evaluation."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
 from emergency_agent.learning.models import (
+    PROTOTYPE_DISCLAIMER,
     LearningEvaluationReport,
     PatientRiskAssessment,
 )
-from emergency_agent.learning.service import PROTOTYPE_DISCLAIMER
 
 from ..dependencies import AgentDep
 from ..metadata import ERROR_RESPONSES
