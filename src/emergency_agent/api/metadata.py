@@ -1,13 +1,14 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
 APP_TITLE = "Integrated Intelligent Agent for Emergency Management"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 APP_DESCRIPTION = (
-    "Blocks 1, 2, and 3: environment representation, symbolic knowledge, logical deduction, "
-    "unification, resolution, and machine/deep learning risk prediction. Interactive Swagger UI "
-    "is available at `/docs`, OpenAPI JSON at `/openapi.json`, and ReDoc at `/redoc`."
+    "Blocks 1-4: environment representation, symbolic knowledge, logical deduction, "
+    "unification, resolution, ML/DL risk prediction, and search-based resource allocation. "
+    "Interactive Swagger UI is available at `/docs`, OpenAPI JSON at `/openapi.json`, "
+    "and ReDoc at `/redoc`."
 )
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -26,5 +27,9 @@ OPENAPI_TAGS: list[dict[str, Any]] = [
     {
         "name": "Learning",
         "description": "Train, evaluate, and run Block 3 ML/DL risk prediction models.",
+    },
+    {
+        "name": "Search",
+        "description": "Allocate scarce emergency resources using UCS and A* search.",
     },
 ]

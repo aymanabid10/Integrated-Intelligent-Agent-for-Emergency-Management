@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from typing import Any
 
@@ -9,7 +9,11 @@ router = APIRouter(tags=["Meta"])
 
 @router.get("/", summary="API root", description="Returns basic API information.")
 def root() -> dict[str, Any]:
-    return {"message": "Emergency management agent API", "block": 3, "blocks": [1, 2, 3]}
+    return {
+        "message": "Emergency management agent API",
+        "block": 4,
+        "blocks": [1, 2, 3, 4],
+    }
 
 
 @router.get(

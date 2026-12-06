@@ -1,27 +1,32 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from emergency_agent.domain.entities import Patient, VitalSigns
 from emergency_agent.domain.state import EmergencyEnvironmentState
 from emergency_agent.environment.manager import EnvironmentManager
 from emergency_agent.knowledge.facts import Fact
 from emergency_agent.knowledge.knowledge_base import KnowledgeBase
-from emergency_agent.learning.models import (
-    DLArchitectureName,
-    LearningEvaluationReport,
-    MLAlgorithmName,
-    PatientRiskAssessment,
-    RiskPrediction,
-    StructuredPatientInput,
-)
-from emergency_agent.learning.service import RiskLearningService
 from emergency_agent.reasoning.engine import ReasoningEngine
 from emergency_agent.reasoning.models import DeductionResult, QueryResult, UnificationResult
+from emergency_agent.search.models import AllocationPlan, SearchComparisonReport
+from emergency_agent.search.service import SearchService
+
+if TYPE_CHECKING:
+    from emergency_agent.learning.models import (
+        DLArchitectureName,
+        LearningEvaluationReport,
+        MLAlgorithmName,
+        PatientRiskAssessment,
+        RiskPrediction,
+        StructuredPatientInput,
+    )
+    from emergency_agent.learning.service import RiskLearningService
 
 
 class EmergencyAgent:
-    """Facade combining environment, knowledge, reasoning, and ML/DL risk learning."""
+    """Facade combining environment, knowledge, reasoning, ML/DL learning, and search."""
 
     def __init__(
         self,
@@ -32,7 +37,8 @@ class EmergencyAgent:
     ) -> None:
         self.environment = EnvironmentManager(state or EmergencyEnvironmentState())
         self.reasoning = ReasoningEngine()
-        self.learning = learning_service or RiskLearningService()
+        self.search = SearchService()
+        self._learning = learning_service
         self.auto_predict = auto_predict
         self.environment.subscribe(self._on_environment_change)
         if self.auto_predict and self.state.patients:
@@ -47,6 +53,14 @@ class EmergencyAgent:
     @property
     def knowledge_base(self) -> KnowledgeBase:
         return self.environment.knowledge_base
+
+    @property
+    def learning(self) -> RiskLearningService:
+        if self._learning is None:
+            from emergency_agent.learning.service import RiskLearningService
+
+            self._learning = RiskLearningService()
+        return self._learning
 
     def perceive(self, state: EmergencyEnvironmentState) -> None:
         self.environment.load_state(state)
@@ -158,6 +172,36 @@ class EmergencyAgent:
     def unify(self, left: Fact, right: Fact) -> UnificationResult:
         """Unify two symbolic patterns."""
         return self.reasoning.unify(left, right)
+
+    def allocate_resources(
+        self,
+        *,
+        strategy: str = "astar",
+        max_expansions: int = 5000,
+        confidence_threshold: float | None = None,
+    ) -> AllocationPlan:
+        """Derive requirements and search for a valid resource allocation."""
+        self.derive(confidence_threshold)
+        return self.search.allocate(
+            self.state,
+            list(self.knowledge_base.derived_facts),
+            strategy=strategy,
+            max_expansions=max_expansions,
+        )
+
+    def compare_search_strategies(
+        self,
+        *,
+        max_expansions: int = 5000,
+        confidence_threshold: float | None = None,
+    ) -> SearchComparisonReport:
+        """Compare UCS and A* on the same Block 4 allocation problem."""
+        self.derive(confidence_threshold)
+        return self.search.compare(
+            self.state,
+            list(self.knowledge_base.derived_facts),
+            max_expansions=max_expansions,
+        )
 
     def _on_environment_change(
         self, event: str, state: EmergencyEnvironmentState

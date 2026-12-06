@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from fastapi import FastAPI
 
@@ -14,6 +14,7 @@ from .routers import (
     patients,
     reasoning,
     resources,
+    search,
 )
 
 
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     application.include_router(knowledge.router)
     application.include_router(reasoning.router)
     application.include_router(learning.router)
+    application.include_router(search.router)
     application.include_router(patients.router)
     application.include_router(resources.router)
     application.include_router(assignments.router)
