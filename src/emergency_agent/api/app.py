@@ -6,6 +6,7 @@ from emergency_agent.agent import EmergencyAgent
 
 from .metadata import APP_DESCRIPTION, APP_TITLE, APP_VERSION, OPENAPI_TAGS
 from .routers import (
+    adaptation,
     assignments,
     environment,
     knowledge,
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     application.include_router(learning.router)
     application.include_router(search.router)
     application.include_router(planning.router)
+    application.include_router(adaptation.router)
     application.include_router(patients.router)
     application.include_router(resources.router)
     application.include_router(assignments.router)
