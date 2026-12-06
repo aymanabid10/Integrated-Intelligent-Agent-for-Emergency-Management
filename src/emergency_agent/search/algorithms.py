@@ -63,6 +63,7 @@ def _plan_from_node(
         strategy=strategy,
         assignments=_reconstruct_assignments(node, problem),
         total_cost=round(node.path_cost, 4),
+        requirements=list(problem.requirements),
         satisfied_requirements=problem.satisfied_requirements(node.state),
         unmet_requirements=problem.unmet_requirements(node.state),
         metrics=SearchNodeMetrics(

@@ -63,6 +63,7 @@ class AllocationPlan(SearchModel):
     strategy: SearchStrategyName
     assignments: list[AssignmentDecision]
     total_cost: float
+    requirements: list[ResourceRequirement] = Field(default_factory=list)
     satisfied_requirements: list[str]
     unmet_requirements: list[str]
     metrics: SearchNodeMetrics
