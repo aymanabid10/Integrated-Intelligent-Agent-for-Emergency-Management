@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from emergency_agent.adaptation.models import AdaptationPolicy, AdaptationRecord, AdaptationStatus
+from emergency_agent.adaptation.service import AdaptationService
 from emergency_agent.domain.entities import Patient, VitalSigns
 from emergency_agent.domain.state import EmergencyEnvironmentState
 from emergency_agent.environment.manager import EnvironmentManager
@@ -42,12 +44,24 @@ class EmergencyAgent:
         self.search = SearchService()
         self.planner = PlannerService()
         self._learning = learning_service
-        self.auto_predict = auto_predict
+        self.adaptation = AdaptationService()
+        self.adaptation.set_policy(AdaptationPolicy(auto_predict=auto_predict))
+        self.last_allocation: AllocationPlan | None = None
+        self.last_plan: ActionPlan | None = None
         self.environment.subscribe(self._on_environment_change)
         if self.auto_predict and self.state.patients:
             self.assess_all_patients(apply_to_knowledge_base=True)
         else:
             self.last_deduction = self.reasoning.derive(self.knowledge_base)
+
+    @property
+    def auto_predict(self) -> bool:
+        return self.adaptation.policy.auto_predict
+
+    @auto_predict.setter
+    def auto_predict(self, value: bool) -> None:
+        policy = self.adaptation.policy.model_copy(update={"auto_predict": value})
+        self.adaptation.set_policy(policy)
 
     @property
     def state(self) -> EmergencyEnvironmentState:
@@ -74,6 +88,9 @@ class EmergencyAgent:
     def add_knowledge_fact(self, fact: Fact) -> None:
         self.knowledge_base.add_fact(fact)
         self.derive()
+        if self.last_plan is not None:
+            self.adaptation.state.stale_plan = True
+            self.adaptation.state.pending_replan = True
 
     def train_learning_models(
         self,
@@ -185,12 +202,13 @@ class EmergencyAgent:
     ) -> AllocationPlan:
         """Derive requirements and search for a valid resource allocation."""
         self.derive(confidence_threshold)
-        return self.search.allocate(
+        self.last_allocation = self.search.allocate(
             self.state,
             list(self.knowledge_base.derived_facts),
             strategy=strategy,
             max_expansions=max_expansions,
         )
+        return self.last_allocation
 
     def compare_search_strategies(
         self,
@@ -222,24 +240,36 @@ class EmergencyAgent:
             strategy=strategy,
             max_expansions=max_expansions,
         )
-        return self.planner.build_plan(
+        self.last_allocation = allocation
+        self.last_plan = self.planner.build_plan(
             self.state,
             allocation,
             facts=self.knowledge_base.as_strings(),
             include_clinical_steps=include_clinical_steps,
         )
+        self.adaptation.mark_planned()
+        return self.last_plan
+
+    def adaptation_status(self) -> AdaptationStatus:
+        return self.adaptation.status()
+
+    def set_adaptation_policy(self, policy: AdaptationPolicy) -> AdaptationPolicy:
+        return self.adaptation.set_policy(policy)
+
+    def run_adaptation_cycle(
+        self,
+        *,
+        reason: str = "manual adaptation cycle",
+        predict: bool | None = None,
+        plan: bool = True,
+    ) -> AdaptationRecord:
+        return self.adaptation.run_cycle(self, reason=reason, predict=predict, plan=plan)
 
     def _on_environment_change(
         self, event: str, state: EmergencyEnvironmentState
     ) -> None:
-        if (
-            self.auto_predict
-            and state.patients
-            and event in {"environment_loaded", "patient_added", "patient_updated"}
-        ):
-            self.assess_all_patients(apply_to_knowledge_base=True)
-            return
-        self.derive()
+        del state
+        self.adaptation.handle_event(self, event)
 
     def _apply_patient_prediction(
         self,

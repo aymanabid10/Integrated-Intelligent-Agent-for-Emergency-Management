@@ -3,12 +3,12 @@
 from typing import Any
 
 APP_TITLE = "Integrated Intelligent Agent for Emergency Management"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 APP_DESCRIPTION = (
-    "Blocks 1-5: environment representation, symbolic knowledge, logical deduction, "
-    "unification, resolution, ML/DL risk prediction, search-based allocation, and "
-    "action planning. Interactive Swagger UI is available at `/docs`, OpenAPI JSON at "
-    "`/openapi.json`, and ReDoc at `/redoc`."
+    "Blocks 1-6: environment representation, symbolic knowledge, logical deduction, "
+    "unification, resolution, ML/DL risk prediction, search-based allocation, "
+    "action planning, and adaptation to environment changes. Interactive Swagger UI is "
+    "available at `/docs`, OpenAPI JSON at `/openapi.json`, and ReDoc at `/redoc`."
 )
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -35,5 +35,9 @@ OPENAPI_TAGS: list[dict[str, Any]] = [
     {
         "name": "Planning",
         "description": "Generate and validate ordered action plans from selected allocations.",
+    },
+    {
+        "name": "Adaptation",
+        "description": "Detect environment changes and rerun reasoning/search/planning.",
     },
 ]
