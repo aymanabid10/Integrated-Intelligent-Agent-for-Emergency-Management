@@ -11,8 +11,8 @@ router = APIRouter(tags=["Meta"])
 def root() -> dict[str, Any]:
     return {
         "message": "Emergency management agent API",
-        "block": 4,
-        "blocks": [1, 2, 3, 4],
+        "block": 5,
+        "blocks": [1, 2, 3, 4, 5],
     }
 
 

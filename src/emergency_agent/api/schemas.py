@@ -315,3 +315,10 @@ class SearchRequest(BaseModel):
         le=1.0,
         description="Confidence threshold used when refreshing reasoning before search.",
     )
+
+
+class PlanRequest(SearchRequest):
+    include_clinical_steps: bool = Field(
+        default=True,
+        description="Include clinically ordered steps (evaluation, transfer, monitoring, reevaluation).",
+    )

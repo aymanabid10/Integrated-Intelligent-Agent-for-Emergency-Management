@@ -8,6 +8,8 @@ from emergency_agent.domain.state import EmergencyEnvironmentState
 from emergency_agent.environment.manager import EnvironmentManager
 from emergency_agent.knowledge.facts import Fact
 from emergency_agent.knowledge.knowledge_base import KnowledgeBase
+from emergency_agent.planning.models import ActionPlan
+from emergency_agent.planning.planner import PlannerService
 from emergency_agent.reasoning.engine import ReasoningEngine
 from emergency_agent.reasoning.models import DeductionResult, QueryResult, UnificationResult
 from emergency_agent.search.models import AllocationPlan, SearchComparisonReport
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 
 
 class EmergencyAgent:
-    """Facade combining environment, knowledge, reasoning, ML/DL learning, and search."""
+    """Facade combining environment, knowledge, reasoning, ML/DL learning, search, planning."""
 
     def __init__(
         self,
@@ -38,6 +40,7 @@ class EmergencyAgent:
         self.environment = EnvironmentManager(state or EmergencyEnvironmentState())
         self.reasoning = ReasoningEngine()
         self.search = SearchService()
+        self.planner = PlannerService()
         self._learning = learning_service
         self.auto_predict = auto_predict
         self.environment.subscribe(self._on_environment_change)
@@ -201,6 +204,29 @@ class EmergencyAgent:
             self.state,
             list(self.knowledge_base.derived_facts),
             max_expansions=max_expansions,
+        )
+
+    def plan_actions(
+        self,
+        *,
+        strategy: str = "astar",
+        max_expansions: int = 5000,
+        confidence_threshold: float | None = None,
+        include_clinical_steps: bool = True,
+    ) -> ActionPlan:
+        """Plan ordered actions that realize the selected search allocation."""
+        self.derive(confidence_threshold)
+        allocation = self.search.allocate(
+            self.state,
+            list(self.knowledge_base.derived_facts),
+            strategy=strategy,
+            max_expansions=max_expansions,
+        )
+        return self.planner.build_plan(
+            self.state,
+            allocation,
+            facts=self.knowledge_base.as_strings(),
+            include_clinical_steps=include_clinical_steps,
         )
 
     def _on_environment_change(

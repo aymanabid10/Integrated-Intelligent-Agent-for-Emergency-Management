@@ -12,6 +12,7 @@ from .routers import (
     learning,
     meta,
     patients,
+    planning,
     reasoning,
     resources,
     search,
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     application.include_router(reasoning.router)
     application.include_router(learning.router)
     application.include_router(search.router)
+    application.include_router(planning.router)
     application.include_router(patients.router)
     application.include_router(resources.router)
     application.include_router(assignments.router)
