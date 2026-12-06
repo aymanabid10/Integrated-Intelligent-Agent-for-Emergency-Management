@@ -11,8 +11,10 @@ The central questions of the blocks implemented here are:
 - **Block 1:** What does the intelligent agent know about its environment, and how can this environment be represented computationally?
 - **Block 2:** What can the intelligent agent logically conclude from the knowledge currently available to it?
 - **Block 3:** What useful information can the intelligent agent learn automatically from patient data, and how can this learned information become part of its reasoning process?
+- **Block 4:** Given inferred needs and scarce resources, which feasible allocation is best?
+- **Block 5:** Given a selected allocation, which ordered actions are safe to execute now?
 
-The answer is a typed world model, a symbolic knowledge base, a dynamic environment manager, a logical reasoner, classical ML and deep-learning sequence predictors, and a structured JSON/REST interface that converts external information into facts, risk predictions, and query results.
+The answer is a typed world model, a symbolic knowledge base, a dynamic environment manager, a logical reasoner, classical ML and deep-learning sequence predictors, UCS/A* allocation search, an action planner, and a structured JSON/REST interface.
 
 ## What Block 1 implements
 
@@ -46,6 +48,21 @@ The answer is a typed world model, a symbolic knowledge base, a dynamic environm
 - Full evaluation reporting (accuracy, macro/weighted precision, recall, F1-score, confusion matrices, log-loss, Brier score, overfitting gap, and structured limitations).
 - Direct integration into `EmergencyAgent`, `KnowledgeBase`, and `ReasoningEngine` by emitting `ML_Risk(patient, level, confidence)` and `DL_Risk(patient, level, confidence)` facts that drive `HighRisk`, `CriticalRisk`, `RequiresUrgentEvaluation`, and `RequiresICU`.
 - REST endpoints under `/learning/*` for model inspection, evaluation reports, retraining, standalone prediction, and environment patient risk assessment.
+
+## What Block 4 implements
+
+- Requirement derivation from reasoning outputs (`RequiresICU`, `RequiresUrgentEvaluation`, `CriticalRisk`, `HighRisk`) and patient context.
+- Feasible allocation problem over available doctors/nurses/beds/equipment with conflict prevention (one resource per assignment, no double allocation).
+- Admissible A* heuristic and cost model (priority/urgency/ICU-mismatch/resource usage) plus UCS baseline.
+- `SearchService` with `allocate` and `compare` (UCS vs A*) and agent methods `allocate_resources` / `compare_search_strategies`.
+- REST endpoints `POST /search/allocate` and `POST /search/compare`.
+
+## What Block 5 implements
+
+- STRIPS-style action templates with explicit preconditions and add/delete effects (`AssignDoctor`, `AssignNurse`, `ReserveICUBed`, `AssignEmergencyBed`, `AssignEquipment`, `PerformUrgentEvaluation`, `TransferToICU`, `StartMonitoring`, `PerformReevaluation`).
+- `PlannerService` that orders search-selected assignments and appends clinical steps, validating each step against current symbolic facts.
+- `EmergencyAgent.plan_actions()` composes reasoning + search + planning (search selects configuration, planning orders executable actions).
+- REST endpoint `POST /planning/plan` returning an ordered, validated action plan.
 
 ## Architecture
 
@@ -417,9 +434,9 @@ curl -X POST http://127.0.0.1:8000/reasoning/unify \
 - end-to-end integration of `ML_Risk` and `DL_Risk` into `KnowledgeBase`, forward chaining, resolution, and stale-fact replacement on patient deterioration;
 - all Block 3 `/learning/*` REST endpoints.
 
-## How Blocks 1, 2, and 3 support later blocks
+## How Blocks 1-5 support later blocks
 
 - **Block 3 (implemented):** `vital_history` feeds the GRU/LSTM temporal predictor while structured patient fields feed the classical ML classifier; `ML_Risk` and `DL_Risk` facts flow directly into the reasoner.
-- **Block 4:** derived `RequiresICU` and `RequiresUrgentEvaluation` facts, together with `EmergencyEnvironmentState`, define resource requirements for search.
-- **Block 5:** typed assignments, availability changes, and inference traces provide the state transitions and justifications needed by a planner.
-- **Block 6:** `auto_predict` and environment events automatically refresh learned risk predictions and rerun deduction whenever vitals or arrivals change.
+- **Block 4 (implemented):** derived `RequiresICU`/`RequiresUrgentEvaluation` facts and `EmergencyEnvironmentState` define the allocation problem; UCS/A* selects a feasible configuration.
+- **Block 5 (implemented):** the selected allocation becomes an ordered, precondition-validated action plan; assignments/availability are modeled as action effects.
+- **Block 6:** environment events should invalidate old decisions and trigger new reasoning, search, and planning.
