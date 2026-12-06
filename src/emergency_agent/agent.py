@@ -244,7 +244,7 @@ class EmergencyAgent:
         self.last_plan = self.planner.build_plan(
             self.state,
             allocation,
-            facts=self.knowledge_base.as_strings(),
+            facts=set(self.knowledge_base.as_strings()),
             include_clinical_steps=include_clinical_steps,
         )
         self.adaptation.mark_planned()
@@ -296,6 +296,8 @@ class EmergencyAgent:
         dl_pred: RiskPrediction,
         facts: list[Fact],
     ) -> PatientRiskAssessment:
+        from emergency_agent.learning.models import PatientRiskAssessment
+
         patient_conclusions = sorted(
             str(fact)
             for fact in self.knowledge_base.derived_facts

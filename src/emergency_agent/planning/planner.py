@@ -53,6 +53,9 @@ class PlannerService:
             "Each step is validated against current symbolic facts before inclusion.",
         ]
 
+        for unmet in allocation.unmet_requirements:
+            notes.append(f"Unmet requirement: {unmet}.")
+
         for decision in self._order_assignments(allocation):
             spec = self._spec_for_decision(state, decision)
             missing = planner_state.missing(spec.preconditions)

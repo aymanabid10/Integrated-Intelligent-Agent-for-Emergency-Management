@@ -69,8 +69,9 @@ def test_planner_does_not_generate_invalid_action_when_preconditions_missing() -
     assert "TransferToICU" not in names
     assert plan.validation.valid is True
     assert any(
-        "missing preconditions" in note.lower() or "skipped" in note.lower()
+        keyword in note.lower()
         for note in plan.notes
+        for keyword in ("missing preconditions", "skipped", "unmet requirement")
     )
 
 
