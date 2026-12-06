@@ -1,4 +1,4 @@
-"""Typed data, prediction, and evaluation models for Block 3 ML/DL components."""
+﻿"""Typed data, prediction, and evaluation models for Block 3 ML/DL components."""
 
 from __future__ import annotations
 
@@ -18,6 +18,11 @@ MLAlgorithmName = Literal[
     "knn",
 ]
 DLArchitectureName = Literal["gru", "lstm"]
+
+PROTOTYPE_DISCLAIMER = (
+    "Educational simulation and decision-support prototype only. Predictions are learned from "
+    "simulated emergency data and must not be used for real medical diagnosis or clinical care."
+)
 
 
 class LearningModel(BaseModel):

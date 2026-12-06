@@ -1,6 +1,11 @@
-"""Machine Learning and Deep Learning risk prediction package (Block 3)."""
+﻿"""Machine Learning and Deep Learning risk prediction package (Block 3)."""
+
+from __future__ import annotations
+
+from typing import Any
 
 from .models import (
+    PROTOTYPE_DISCLAIMER,
     ClassMetrics,
     DatasetSummary,
     DLArchitectureName,
@@ -15,9 +20,6 @@ from .models import (
     RoleComparisonAndLimitations,
     StructuredPatientInput,
 )
-from .sequence import SequenceRiskPredictor, VitalSequenceNet
-from .service import RiskLearningService
-from .tabular import TabularRiskPredictor
 
 __all__ = [
     "ClassMetrics",
@@ -29,6 +31,7 @@ __all__ = [
     "ModelEvaluation",
     "ModelFamily",
     "PatientRiskAssessment",
+    "PROTOTYPE_DISCLAIMER",
     "RiskLearningService",
     "RiskLevel",
     "RiskPrediction",
@@ -38,3 +41,21 @@ __all__ = [
     "TabularRiskPredictor",
     "VitalSequenceNet",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name == "RiskLearningService":
+        from .service import RiskLearningService
+
+        return RiskLearningService
+    if name in {"SequenceRiskPredictor", "VitalSequenceNet"}:
+        from .sequence import SequenceRiskPredictor, VitalSequenceNet
+
+        return {"SequenceRiskPredictor": SequenceRiskPredictor, "VitalSequenceNet": VitalSequenceNet}[
+            name
+        ]
+    if name == "TabularRiskPredictor":
+        from .tabular import TabularRiskPredictor
+
+        return TabularRiskPredictor
+    raise AttributeError(name)
