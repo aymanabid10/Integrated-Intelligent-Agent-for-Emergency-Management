@@ -320,5 +320,8 @@ class SearchRequest(BaseModel):
 class PlanRequest(SearchRequest):
     include_clinical_steps: bool = Field(
         default=True,
-        description="Include clinically ordered steps (evaluation, transfer, monitoring, reevaluation).",
+        description=(
+            "Include clinically ordered steps (evaluation, transfer, monitoring, "
+            "reevaluation)."
+        ),
     )

@@ -51,9 +51,11 @@ def __getattr__(name: str) -> Any:
     if name in {"SequenceRiskPredictor", "VitalSequenceNet"}:
         from .sequence import SequenceRiskPredictor, VitalSequenceNet
 
-        return {"SequenceRiskPredictor": SequenceRiskPredictor, "VitalSequenceNet": VitalSequenceNet}[
-            name
-        ]
+        mapping = {
+            "SequenceRiskPredictor": SequenceRiskPredictor,
+            "VitalSequenceNet": VitalSequenceNet,
+        }
+        return mapping[name]
     if name == "TabularRiskPredictor":
         from .tabular import TabularRiskPredictor
 
