@@ -13,8 +13,9 @@ The central questions of the blocks implemented here are:
 - **Block 3:** What useful information can the intelligent agent learn automatically from patient data, and how can this learned information become part of its reasoning process?
 - **Block 4:** Given inferred needs and scarce resources, which feasible allocation is best?
 - **Block 5:** Given a selected allocation, which ordered actions are safe to execute now?
+- **Block 6:** When the environment changes, how does the agent detect staleness and adapt decisions?
 
-The answer is a typed world model, a symbolic knowledge base, a dynamic environment manager, a logical reasoner, classical ML and deep-learning sequence predictors, UCS/A* allocation search, an action planner, and a structured JSON/REST interface.
+The answer is a typed world model, a symbolic knowledge base, a dynamic environment manager, a logical reasoner, classical ML and deep-learning sequence predictors, UCS/A* allocation search, an action planner, an adaptation service, and a structured JSON/REST interface.
 
 ## What Block 1 implements
 
@@ -63,6 +64,13 @@ The answer is a typed world model, a symbolic knowledge base, a dynamic environm
 - `PlannerService` that orders search-selected assignments and appends clinical steps, validating each step against current symbolic facts.
 - `EmergencyAgent.plan_actions()` composes reasoning + search + planning (search selects configuration, planning orders executable actions).
 - REST endpoint `POST /planning/plan` returning an ordered, validated action plan.
+
+## What Block 6 implements
+
+- Environment-change classification (`patient_updated`, `resource_availability_changed`, assignment changes, etc.) to detect when predictions/plans may be stale.
+- `AdaptationService` policy + status/history (`auto_derive`, `auto_predict`, `auto_plan`) and a manual `run_adaptation_cycle()` that reruns reasoning/search/planning.
+- Agent integration: environment events mark plans stale; `plan_actions()` stores latest plan and clears staleness; knowledge insertion marks replan needed.
+- REST endpoints `GET /adaptation/status`, `POST /adaptation/policy`, `POST /adaptation/run`.
 
 ## Architecture
 
@@ -434,9 +442,9 @@ curl -X POST http://127.0.0.1:8000/reasoning/unify \
 - end-to-end integration of `ML_Risk` and `DL_Risk` into `KnowledgeBase`, forward chaining, resolution, and stale-fact replacement on patient deterioration;
 - all Block 3 `/learning/*` REST endpoints.
 
-## How Blocks 1-5 support later blocks
+## How Blocks 1-6 work together
 
-- **Block 3 (implemented):** `vital_history` feeds the GRU/LSTM temporal predictor while structured patient fields feed the classical ML classifier; `ML_Risk` and `DL_Risk` facts flow directly into the reasoner.
-- **Block 4 (implemented):** derived `RequiresICU`/`RequiresUrgentEvaluation` facts and `EmergencyEnvironmentState` define the allocation problem; UCS/A* selects a feasible configuration.
-- **Block 5 (implemented):** the selected allocation becomes an ordered, precondition-validated action plan; assignments/availability are modeled as action effects.
-- **Block 6:** environment events should invalidate old decisions and trigger new reasoning, search, and planning.
+- **Block 3:** `vital_history` feeds the GRU/LSTM temporal predictor while structured patient fields feed the classical ML classifier; `ML_Risk` and `DL_Risk` facts flow into the reasoner.
+- **Block 4:** derived `RequiresICU`/`RequiresUrgentEvaluation` facts and `EmergencyEnvironmentState` define the allocation problem; UCS/A* selects a feasible configuration.
+- **Block 5:** the selected allocation becomes an ordered, precondition-validated action plan; assignments/availability are modeled as action effects.
+- **Block 6:** environment events mark decisions stale and can trigger a new reasoning/search/planning cycle.
