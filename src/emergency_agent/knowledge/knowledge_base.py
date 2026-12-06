@@ -79,6 +79,31 @@ class KnowledgeBase:
     def add_facts(self, facts: Iterable[Fact]) -> int:
         return sum(1 for fact in facts if self.add_fact(fact))
 
+    def remove_asserted_facts(
+        self,
+        *,
+        predicate: str | None = None,
+        first_arg: Any | None = None,
+        source: str | None = None,
+    ) -> int:
+        """Remove asserted facts matching optional predicate, first argument, and source."""
+        removable = {
+            fact
+            for fact in self._asserted_facts
+            if (predicate is None or fact.predicate == predicate)
+            and (first_arg is None or (bool(fact.args) and fact.args[0] == first_arg))
+            and (source is None or fact.source == source)
+        }
+        for fact in removable:
+            self._asserted_facts.discard(fact)
+            self._unindex(fact)
+        return len(removable)
+
+    def replace_patient_fact(self, patient_id: str, fact: Fact) -> bool:
+        """Replace any prior asserted fact for the same predicate and patient."""
+        self.remove_asserted_facts(predicate=fact.predicate, first_arg=patient_id)
+        return self.add_fact(fact)
+
     def has_fact(self, fact: Fact) -> bool:
         return fact in self.facts
 

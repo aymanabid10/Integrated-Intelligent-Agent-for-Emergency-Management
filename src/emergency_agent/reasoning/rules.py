@@ -177,6 +177,20 @@ def default_rules(confidence_threshold: float = 0.5) -> tuple[Rule, ...]:
             description="A high predicted-risk label from Block 1 implies high risk.",
         ),
         Rule(
+            name="ml_low_risk",
+            head=fact("LowRisk", x),
+            body=(fact("ML_Risk", x, "Low", c),),
+            guards=(guard,),
+            description="A sufficiently confident ML Low prediction implies low risk.",
+        ),
+        Rule(
+            name="ml_medium_risk",
+            head=fact("MediumRisk", x),
+            body=(fact("ML_Risk", x, "Medium", c),),
+            guards=(guard,),
+            description="A sufficiently confident ML Medium prediction implies medium risk.",
+        ),
+        Rule(
             name="ml_high_risk",
             head=fact("HighRisk", x),
             body=(fact("ML_Risk", x, "High", c),),
@@ -191,6 +205,20 @@ def default_rules(confidence_threshold: float = 0.5) -> tuple[Rule, ...]:
             description="A sufficiently confident ML Critical prediction implies critical risk.",
         ),
         Rule(
+            name="dl_low_risk",
+            head=fact("LowRisk", x),
+            body=(fact("DL_Risk", x, "Low", c),),
+            guards=(guard,),
+            description="A sufficiently confident DL Low prediction implies low risk.",
+        ),
+        Rule(
+            name="dl_medium_risk",
+            head=fact("MediumRisk", x),
+            body=(fact("DL_Risk", x, "Medium", c),),
+            guards=(guard,),
+            description="A sufficiently confident DL Medium prediction implies medium risk.",
+        ),
+        Rule(
             name="dl_high_risk",
             head=fact("HighRisk", x),
             body=(fact("DL_Risk", x, "High", c),),
@@ -203,5 +231,13 @@ def default_rules(confidence_threshold: float = 0.5) -> tuple[Rule, ...]:
             body=(fact("DL_Risk", x, "Critical", c),),
             guards=(guard,),
             description="A sufficiently confident DL Critical prediction implies critical risk.",
+        ),
+        Rule(
+            name="medium_risk_chest_pain_urgent",
+            head=fact("RequiresUrgentEvaluation", x),
+            body=(fact("MediumRisk", x), fact("ChestPain", x)),
+            description=(
+                "Medium learned risk combined with chest pain requires urgent evaluation."
+            ),
         ),
     )

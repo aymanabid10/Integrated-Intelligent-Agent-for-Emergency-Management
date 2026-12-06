@@ -1,22 +1,44 @@
 from __future__ import annotations
 
-from emergency_agent.domain.entities import Patient
+from collections.abc import Sequence
+
+from emergency_agent.domain.entities import Patient, VitalSigns
 from emergency_agent.domain.state import EmergencyEnvironmentState
 from emergency_agent.environment.manager import EnvironmentManager
 from emergency_agent.knowledge.facts import Fact
 from emergency_agent.knowledge.knowledge_base import KnowledgeBase
+from emergency_agent.learning.models import (
+    DLArchitectureName,
+    LearningEvaluationReport,
+    MLAlgorithmName,
+    PatientRiskAssessment,
+    RiskPrediction,
+    StructuredPatientInput,
+)
+from emergency_agent.learning.service import RiskLearningService
 from emergency_agent.reasoning.engine import ReasoningEngine
 from emergency_agent.reasoning.models import DeductionResult, QueryResult, UnificationResult
 
 
 class EmergencyAgent:
-    """Facade combining the environment, knowledge base, and reasoning engine."""
+    """Facade combining environment, knowledge, reasoning, and ML/DL risk learning."""
 
-    def __init__(self, state: EmergencyEnvironmentState | None = None) -> None:
+    def __init__(
+        self,
+        state: EmergencyEnvironmentState | None = None,
+        *,
+        learning_service: RiskLearningService | None = None,
+        auto_predict: bool = False,
+    ) -> None:
         self.environment = EnvironmentManager(state or EmergencyEnvironmentState())
         self.reasoning = ReasoningEngine()
+        self.learning = learning_service or RiskLearningService()
+        self.auto_predict = auto_predict
         self.environment.subscribe(self._on_environment_change)
-        self.last_deduction = self.reasoning.derive(self.knowledge_base)
+        if self.auto_predict and self.state.patients:
+            self.assess_all_patients(apply_to_knowledge_base=True)
+        else:
+            self.last_deduction = self.reasoning.derive(self.knowledge_base)
 
     @property
     def state(self) -> EmergencyEnvironmentState:
@@ -36,6 +58,94 @@ class EmergencyAgent:
         self.knowledge_base.add_fact(fact)
         self.derive()
 
+    def train_learning_models(
+        self,
+        *,
+        preferred_ml_model: MLAlgorithmName | None = None,
+        dl_architecture: DLArchitectureName = "gru",
+        compare_dl_architectures: bool = True,
+        epochs: int = 28,
+        random_state: int = 42,
+        retrain_datasets: bool = False,
+    ) -> LearningEvaluationReport:
+        """Train and evaluate Block 3 ML and DL models."""
+        return self.learning.train(
+            preferred_ml_model=preferred_ml_model,
+            dl_architecture=dl_architecture,
+            compare_dl_architectures=compare_dl_architectures,
+            epochs=epochs,
+            random_state=random_state,
+            retrain_datasets=retrain_datasets,
+        )
+
+    def evaluate_learning_models(self) -> LearningEvaluationReport:
+        """Return evaluation metrics, model comparison, and limitations for Block 3."""
+        return self.learning.evaluate()
+
+    def predict_standalone_risk(
+        self,
+        structured: StructuredPatientInput,
+        *,
+        sequence: Sequence[VitalSigns] | None = None,
+        patient_id: str | None = None,
+        ml_model: MLAlgorithmName | None = None,
+        dl_architecture: DLArchitectureName | None = None,
+    ) -> tuple[RiskPrediction, RiskPrediction | None]:
+        """Run standalone ML and optional DL risk prediction without mutating state."""
+        return self.learning.predict_standalone(
+            structured,
+            sequence=sequence,
+            patient_id=patient_id,
+            ml_model=ml_model,
+            dl_architecture=dl_architecture,
+        )
+
+    def predict_patient_risk(
+        self,
+        patient_id: str,
+        *,
+        apply_to_knowledge_base: bool = True,
+        confidence_threshold: float | None = None,
+        ml_model: MLAlgorithmName | None = None,
+        dl_architecture: DLArchitectureName | None = None,
+    ) -> PatientRiskAssessment:
+        """Predict ML & DL risk for a patient and feed evidence into the reasoner."""
+        ml_pred, dl_pred, facts = self._apply_patient_prediction(
+            patient_id,
+            apply_to_knowledge_base=apply_to_knowledge_base,
+            ml_model=ml_model,
+            dl_architecture=dl_architecture,
+        )
+        self.derive(confidence_threshold)
+        return self._build_assessment(patient_id, ml_pred, dl_pred, facts)
+
+    def assess_all_patients(
+        self,
+        *,
+        apply_to_knowledge_base: bool = True,
+        confidence_threshold: float | None = None,
+        ml_model: MLAlgorithmName | None = None,
+        dl_architecture: DLArchitectureName | None = None,
+    ) -> list[PatientRiskAssessment]:
+        """Run ML and DL predictions across all patients and derive combined conclusions."""
+        pending = [
+            (
+                patient_id,
+                *self._apply_patient_prediction(
+                    patient_id,
+                    apply_to_knowledge_base=apply_to_knowledge_base,
+                    ml_model=ml_model,
+                    dl_architecture=dl_architecture,
+                ),
+            )
+            for patient_id in sorted(self.state.patients)
+        ]
+        self.derive(confidence_threshold)
+        return [
+            self._build_assessment(patient_id, ml_pred, dl_pred, facts)
+            for patient_id, ml_pred, dl_pred, facts in pending
+        ]
+
     def derive(self, confidence_threshold: float | None = None) -> DeductionResult:
         """Recompute all logical conclusions for the current knowledge base."""
         self.last_deduction = self.reasoning.derive(self.knowledge_base, confidence_threshold)
@@ -52,8 +162,56 @@ class EmergencyAgent:
     def _on_environment_change(
         self, event: str, state: EmergencyEnvironmentState
     ) -> None:
-        del event, state
+        if (
+            self.auto_predict
+            and state.patients
+            and event in {"environment_loaded", "patient_added", "patient_updated"}
+        ):
+            self.assess_all_patients(apply_to_knowledge_base=True)
+            return
         self.derive()
+
+    def _apply_patient_prediction(
+        self,
+        patient_id: str,
+        *,
+        apply_to_knowledge_base: bool,
+        ml_model: MLAlgorithmName | None,
+        dl_architecture: DLArchitectureName | None,
+    ) -> tuple[RiskPrediction, RiskPrediction, list[Fact]]:
+        patient = self.state.patient(patient_id)
+        ml_pred, dl_pred = self.learning.predict_patient(
+            patient, ml_model=ml_model, dl_architecture=dl_architecture
+        )
+        facts = self.learning.to_knowledge_facts(patient_id, ml_pred, dl_pred)
+        if apply_to_knowledge_base:
+            for fact in facts:
+                self.knowledge_base.replace_patient_fact(patient_id, fact)
+        return ml_pred, dl_pred, facts
+
+    def _build_assessment(
+        self,
+        patient_id: str,
+        ml_pred: RiskPrediction,
+        dl_pred: RiskPrediction,
+        facts: list[Fact],
+    ) -> PatientRiskAssessment:
+        patient_conclusions = sorted(
+            str(fact)
+            for fact in self.knowledge_base.derived_facts
+            if fact.source == "reasoning" and fact.args and fact.args[0] == patient_id
+        )
+        return PatientRiskAssessment(
+            patient_id=patient_id,
+            ml_prediction=ml_pred,
+            dl_prediction=dl_pred,
+            inserted_facts=[str(fact) for fact in facts],
+            derived_conclusions=patient_conclusions,
+            requires_urgent_evaluation=(
+                f"RequiresUrgentEvaluation({patient_id})" in patient_conclusions
+            ),
+            requires_icu=f"RequiresICU({patient_id})" in patient_conclusions,
+        )
 
     def describe(self) -> str:
         return (

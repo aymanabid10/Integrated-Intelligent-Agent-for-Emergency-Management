@@ -4,13 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "emergency-agent"
-version = "0.2.0"
-description = "Integrated Intelligent Agent for Emergency Management - Blocks 1 and 2"
+version = "0.3.0"
+description = "Integrated Intelligent Agent for Emergency Management - Blocks 1, 2, and 3"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.115.0",
+  "joblib>=1.3.0",
+  "numpy>=1.26.0",
+  "pandas>=2.1.0",
   "pydantic>=2.7.0",
+  "scikit-learn>=1.4.0",
+  "torch>=2.2.0",
   "uvicorn>=0.30.0",
 ]
 
@@ -40,6 +45,10 @@ python_version = "3.10"
 strict = true
 warn_unused_configs = true
 packages = ["emergency_agent"]
+
+[[tool.mypy.overrides]]
+module = ["joblib", "pandas", "scipy.*", "sklearn.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
