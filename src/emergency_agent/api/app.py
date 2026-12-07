@@ -4,6 +4,9 @@ from fastapi import FastAPI
 
 from emergency_agent.agent import EmergencyAgent
 
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
 from .metadata import APP_DESCRIPTION, APP_TITLE, APP_VERSION, OPENAPI_TAGS
 from .routers import (
     adaptation,
@@ -43,7 +46,9 @@ def create_app() -> FastAPI:
     application.include_router(patients.router)
     application.include_router(resources.router)
     application.include_router(assignments.router)
+    frontend_dir = Path(__file__).resolve().parents[3] / "frontend"
+    if frontend_dir.exists():
+        application.mount("/ui", StaticFiles(directory=str(frontend_dir), html=True), name="ui")
     return application
-
 
 app = create_app()
