@@ -91,15 +91,28 @@ tests/                     # Pytest suite
 - `POST /planning/plan` — action plan (when available)
 - `GET/POST /adaptation/*` — adaptation status/policy/cycle (when available)
 
-## Diagrams (PlantUML sources)
+## Demo scenario
 
-Render later and include images in this README if needed.
+See the full professor tutorial: [`docs/DEMO_SCENARIO.md`](docs/DEMO_SCENARIO.md).
 
-- Class diagram: `docs/diagrams/class-diagram.pml`
-- Activity (overall): `docs/diagrams/activity-overall.pml`
-- Activity (reasoning): `docs/diagrams/activity-reasoning.pml`
-- Activity (learning integration): `docs/diagrams/activity-learning-integration.pml`
-- Activity (adaptation): `docs/diagrams/activity-adaptation.pml`
+## Diagrams
+
+PlantUML sources are in `docs/diagrams/` (`.pml`). Rendered images:
+
+### Class diagram
+![Class diagram](docs/diagrams/class-diagram.png)
+
+### Overall activity
+![Overall activity](docs/diagrams/activity-overall.png)
+
+### Reasoning activity
+![Reasoning activity](docs/diagrams/activity-reasoning.png)
+
+### Learning integration activity
+![Learning integration activity](docs/diagrams/activity-learning-integration.png)
+
+### Adaptation activity
+![Adaptation activity](docs/diagrams/activity-adaptation.png)
 
 ## Tests
 
