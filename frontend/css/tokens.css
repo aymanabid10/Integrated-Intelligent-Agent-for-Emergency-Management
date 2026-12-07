@@ -1,0 +1,67 @@
+:root {
+  --bg: #0C1721;
+  --bg-glow: #12283a;
+  --surface-1: #132330;
+  --surface-2: #1B3243;
+  --surface-3: #223d52;
+  --line: #2B4558;
+  --line-strong: #3f627a;
+  --ink: #E7EFF3;
+  --ink-dim: #8CA6B5;
+  --ink-muted: #688092;
+  --accent: #7FA3BF;
+  --accent-soft: rgba(127,163,191,.14);
+
+  --risk-low: #3DB88B;
+  --risk-medium: #E9BB3B;
+  --risk-high: #F27B3A;
+  --risk-critical: #EB4B55;
+  --risk-low-bg: rgba(61,184,139,.14);
+  --risk-medium-bg: rgba(233,187,59,.14);
+  --risk-high-bg: rgba(242,123,58,.14);
+  --risk-critical-bg: rgba(235,75,85,.16);
+
+  --block-env: #7FA3BF;
+  --block-reason: #36C2B4;
+  --block-ml: #6CA8FF;
+  --block-dl: #B794F6;
+  --block-search: #E7A04E;
+  --block-plan: #D8C46A;
+  --block-adapt: #FF8FA3;
+
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+  --font-body: "Instrument Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --r-0: 0px;
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --shadow: 0 8px 28px rgba(0,0,0,.28);
+  --shadow-soft: 0 2px 10px rgba(0,0,0,.18);
+  --transition: 180ms cubic-bezier(.2,.8,.2,1);
+}
+html[data-theme="light"] {
+  --bg: #EDF2F5;
+  --bg-glow: #dfe9ee;
+  --surface-1: #FFFFFF;
+  --surface-2: #E3EAEF;
+  --surface-3: #D6E2E9;
+  --line: #C4D1DA;
+  --line-strong: #98aebb;
+  --ink: #10222E;
+  --ink-dim: #4E6676;
+  --ink-muted: #6a8292;
+  --accent: #4f7ea3;
+  --accent-soft: rgba(79,126,163,.12);
+  --risk-low: #1E9A6D;
+  --risk-medium: #B98A00;
+  --risk-high: #D2601F;
+  --risk-critical: #CC2F3A;
+  --risk-low-bg: rgba(30,154,109,.10);
+  --risk-medium-bg: rgba(185,138,0,.10);
+  --risk-high-bg: rgba(210,96,31,.10);
+  --risk-critical-bg: rgba(204,47,58,.10);
+  --shadow: 0 8px 28px rgba(16,34,46,.10);
+  --shadow-soft: 0 2px 10px rgba(16,34,46,.07);
+}
