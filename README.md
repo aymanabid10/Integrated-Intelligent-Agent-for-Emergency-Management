@@ -33,6 +33,12 @@ Open:
 - Swagger: `http://127.0.0.1:8000/docs`
 - OpenAPI: `http://127.0.0.1:8000/openapi.json`
 
+### Live demo (Render)
+- Frontend (dashboard): https://emergency-agent-prod.onrender.com/ui/
+- Swagger API docs: https://emergency-agent-prod.onrender.com/docs
+
+> Note: Render free tier may sleep when idle; first load can take 30-60s (cold start).
+
 ### Run with Docker (production image)
 
 ```bash
