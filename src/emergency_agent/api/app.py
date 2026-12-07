@@ -46,9 +46,13 @@ def create_app() -> FastAPI:
     application.include_router(patients.router)
     application.include_router(resources.router)
     application.include_router(assignments.router)
-    frontend_dir = Path(__file__).resolve().parents[3] / "frontend"
-    if frontend_dir.exists():
-        application.mount("/ui", StaticFiles(directory=str(frontend_dir), html=True), name="ui")
+    for frontend_dir in (
+        Path(__file__).resolve().parents[3] / "frontend",  # repo/dev: src/emergency_agent/api/app.py
+        Path.cwd() / "frontend",  # container/runtime: WORKDIR /app
+    ):
+        if frontend_dir.is_dir():
+            application.mount("/ui", StaticFiles(directory=str(frontend_dir), html=True), name="ui")
+            break
     return application
 
 app = create_app()
