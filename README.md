@@ -33,6 +33,21 @@ Open:
 - Swagger: `http://127.0.0.1:8000/docs`
 - OpenAPI: `http://127.0.0.1:8000/openapi.json`
 
+### Live demo (Render)
+- Frontend (dashboard): https://emergency-agent-prod.onrender.com/ui/
+- Swagger API docs: https://emergency-agent-prod.onrender.com/docs
+
+> Note: Render free tier may sleep when idle; first load can take 30-60s (cold start).
+
+### Run with Docker (production image)
+
+```bash
+docker build --network=host -t aymenabid10/emergency-agent:prod .
+docker run --rm -p 8000:8000 -e PORT=8000 aymenabid10/emergency-agent:prod
+```
+
+Then open `http://localhost:8000/ui/` (health: `http://localhost:8000/health`).
+
 The backend starts with an **empty in-memory environment**. Load the sample scenario from the dashboard or POST `data/examples/initial_state.json` to `/environment/load`.
 
 ## Dashboard (frontend)
